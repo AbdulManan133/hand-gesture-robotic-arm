@@ -6,7 +6,7 @@ A real-time hand gesture-controlled robotic arm using **MediaPipe**, **OpenCV**,
 
 ![Robotic Arm Demo](/gif/demo.gif)
 
-*Real-time gesture control in action - seamless hand tracking and robotic arm response*
+*Real-time gesture control in action*
 
 ## 🎯 Project Overview
 
@@ -91,5 +91,6 @@ This project was successfully implemented and demonstrated, showcasing smooth an
 ---
 
 **Tech Stack:** Python | OpenCV | MediaPipe | Arduino | Serial Communication | Computer Vision
+
 
 **Project Type:** Robotics | Human-Computer Interaction | Embedded Systems
