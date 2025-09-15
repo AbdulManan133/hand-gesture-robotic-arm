@@ -66,7 +66,7 @@ pip install -r requirements.txt
 5. **Make gestures** to control the robotic arm
 6. **Press 'q'** to quit the application
 
-## 🔧 Technical Details
+## 🔧 Technical Points
 
 - **Hand Detection**: MediaPipe with 85% confidence threshold
 - **Gesture Classification**: Custom algorithm using finger tip/PIP landmark analysis
@@ -79,10 +79,10 @@ pip install -r requirements.txt
 
 - **No hand detected**: Ensure good lighting and clear hand visibility
 - **Arduino connection issues**: Check COM port and baud rate
-- **Gesture not recognized**: Make clear, distinct gestures within camera frame
+- **Gesture not recognized**: Make clear, distinct gestures within the camera frame
 - **Lag in response**: Check system performance and reduce video resolution if needed
 
-## 🎉 Project Showcase
+## 🎉 Project Details
 
 This project was successfully implemented and demonstrated, showcasing smooth and responsive gesture control. The integration of computer vision with embedded systems provides an intuitive way to interact with robotic hardware.
 
@@ -94,3 +94,4 @@ This project was successfully implemented and demonstrated, showcasing smooth an
 
 
 **Project Type:** Robotics | Human-Computer Interaction | Embedded Systems
+
