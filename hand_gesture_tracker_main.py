@@ -4,7 +4,7 @@ import math
 import serial
 import time
 from collections import deque
-import numpy as np
+
 
 # ---- Arduino Serial Setup ----
 arduino = serial.Serial('COM3', 9600, timeout=1)  # Change COM3 to your Arduino port
@@ -24,17 +24,6 @@ FINGER_PIPS = [2, 6, 10, 14, 18]
 
 SMOOTHING_FRAMES = 5
 gesture_history = deque(maxlen=SMOOTHING_FRAMES)
-
-# ---- Video Recorder Setup ----
-cap = cv2.VideoCapture(0)
-frame_width = int(cap.get(3))
-frame_height = int(cap.get(4))
-out = cv2.VideoWriter(
-    "hand_output.avi",
-    cv2.VideoWriter_fourcc(*'XVID'),
-    20.0,
-    (frame_width, frame_height)
-)
 
 # ---- Helper Functions ----
 def calculate_distance(a, b):
@@ -85,30 +74,35 @@ def classify_hand_gesture(landmarks, hand_label="Right"):
     if finger_states[1]==1 and finger_states[2]==1 and finger_states[3]==1 and finger_states[4]==1 and finger_states[0]==0:
         return "FOUR"      
     if finger_states[2]==1 and sum([finger_states[0], finger_states[1], finger_states[3], finger_states[4]])==0:
-        return "MIDDLE"    
-    # OK Sign
+        return "MIDDLE"    # only middle finger
+    # OK Sign → Thumb & Index close together, others open
     thumb_tip = [landmarks[4].x, landmarks[4].y]
     index_tip = [landmarks[8].x, landmarks[8].y]
     dist = calculate_distance(thumb_tip, index_tip)
     if dist < 0.05 and finger_states[2]==1 and finger_states[3]==1 and finger_states[4]==1:
         return "OK"
-    # Gun Sign
+    # Gun Sign → Thumb open, Index open, others closed
     if finger_states[0]==1 and finger_states[1]==1 and finger_states[2]==0 and finger_states[3]==0 and finger_states[4]==0:
         return "GUN"
-    # Index Down
+    # Index Down → Only index closed, all others open
     if finger_states[0]==1 and finger_states[1]==0 and finger_states[2]==1 and finger_states[3]==1 and finger_states[4]==1:
         return "INDEX_DOWN"
-    # Pinky + Ring only
+    # Pinky and Ring only → Thumb, Index, Middle closed; Ring & Pinky open
     if finger_states[0]==0 and finger_states[1]==0 and finger_states[2]==0 and finger_states[3]==1 and finger_states[4]==1:
         return "PINKY_RING"
     if finger_states[0]==1 and finger_states[1]==1 and finger_states[2]==1 and finger_states[3]==0 and finger_states[4]==0:
         return "THUMB_PEACE"
+        # Thumb + Middle Finger → Thumb and Middle open, Index, Ring, Pinky closed
     if finger_states[0]==1 and finger_states[1]==0 and finger_states[2]==1 and finger_states[3]==0 and finger_states[4]==0:
         return "THUMB_MIDDLE"
+
+    
+
 
     return "UNKNOWN"
 
 # ---- OpenCV Loop ----
+cap = cv2.VideoCapture(0)
 last_gesture = None
 
 while True:
@@ -120,18 +114,11 @@ while True:
     result = hands.process(rgb)
     gesture = "No Hand Detected"
 
-    # ---- Create Black Background ----
-    black_frame = np.zeros_like(frame)
-
     if result.multi_hand_landmarks:
         for hand_landmarks, hand_handedness in zip(result.multi_hand_landmarks, result.multi_handedness):
             hand_label = hand_handedness.classification[0].label
+            mp_drawing.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
             landmarks = hand_landmarks.landmark
-
-            # Draw skeleton on black background
-            mp_drawing.draw_landmarks(black_frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-
-            # Gesture classification
             gesture = classify_hand_gesture(landmarks, hand_label)
             gesture_history.append(gesture)
             gesture = max(set(gesture_history), key=gesture_history.count)
@@ -142,18 +129,14 @@ while True:
         print(f"Sent to Arduino: {gesture}")
         last_gesture = gesture
 
-    # ---- Display Gesture Text ----
-    cv2.putText(black_frame, f"Gesture: {gesture}", (30, 50),
+    # ---- Display ----
+    cv2.putText(frame, f"Gesture: {gesture}", (30, 50),
                 cv2.FONT_HERSHEY_SIMPLEX, 1, (255,255,0), 2)
 
-    cv2.imshow("Hand Gesture Recognition", black_frame)
-
-    out.write(black_frame)
-
+    cv2.imshow("Hand Gesture Recognition", frame)
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
 cap.release()
-out.release()
 cv2.destroyAllWindows()
 arduino.close()
